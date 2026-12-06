@@ -18,11 +18,31 @@ export const setAccessToken = (t: string | null) => { accessToken = t; };
 export const getAccessToken = () => accessToken;
 export const setSessionLostHandler = (fn: (() => void) | null) => { onSessionLost = fn; };
 
-export function buildUrl(path: string, query?: Record<string, unknown>) {
-  const url = new URL(BASE + path, window.location.origin);
-  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== '' && v !== null) url.searchParams.set(k, String(v));
-  return url.pathname + url.search;
+
+export function buildUrl(
+  path: string,
+  query?: Record<string, unknown>
+) {
+  const normalizedBase = BASE.replace(/\/+$/, '');
+  const normalizedPath = path.startsWith('/')
+    ? path
+    : `/${path}`;
+
+  const url = new URL(
+    `${normalizedBase}${normalizedPath}`,
+    window.location.origin
+  );
+
+  for (const [k, v] of Object.entries(query ?? {})) {
+    if (v !== undefined && v !== '' && v !== null) {
+      url.searchParams.set(k, String(v));
+    }
+  }
+
+  // Preserve the complete API URL, including Render domain
+  return url.toString();
 }
+
 
 async function send(path: string, init: { method: string; body?: unknown; query?: Record<string, unknown> }) {
   return fetch(buildUrl(path, init.query), {
